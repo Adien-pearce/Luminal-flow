@@ -39,8 +39,9 @@ Because the app uses an in-memory database for local development, you **must run
 ### 1. Clone the Repository
 ```bash
 git clone https://github.com/Adien-pearce/Luminal-flow.git
-cd Luminal-flow
-2. Install Dependencies
+cd Luminal-flow 
+
+### 2. Install Dependencies
 Frontend:
 
 bash
