@@ -40,3 +40,63 @@ Because the app uses an in-memory database for local development, you **must run
 ```bash
 git clone https://github.com/Adien-pearce/Luminal-flow.git
 cd Luminal-flow
+2. Install Dependencies
+Frontend:
+
+bash
+# In the root folder
+npm install
+Backend:
+
+bash
+cd backend
+npm install
+3. Configure Environment Variables
+Create a .env file inside the backend folder and add your Gemini API keys:
+
+env
+# backend/.env
+GEMINI_KEY_1=your_first_key_here
+GEMINI_KEY_2=your_second_key_here
+GEMINI_KEY_3=your_third_key_here
+(You can use just one key; the rotation logic will skip empty entries).
+
+4. Run the Application
+You need two terminals open simultaneously.
+
+Terminal 1 (Backend):
+
+bash
+cd backend
+node server.js
+You will see: ✅ In-Memory MongoDB Connected and 🚀 Backend running on http://localhost:5000
+
+Terminal 2 (Frontend):
+
+bash
+# In the root folder
+npm run dev
+Open http://localhost:5173 in your browser.
+
+🧪 How to Use
+Library: Upload a PDF. The backend will parse the text and save it to the in-memory database.
+
+Workspace: Ask questions like "What is the main topic?" or simply type "analyze".
+
+Verification: Click "Run Lumen Audit & Certify" to generate a score and highlight sensitive text. Download the multi-page PDF.
+
+Testing: Click "Generate QA Report" to see a test execution log and download a signed certificate.
+
+👥 The Team
+Jelostina Mary – Research
+
+Rosa Akther – Testing
+
+Samyak Pawar – Coding
+
+🔮 Future Plans
+Vector Search: Migrate from basic text extraction to MongoDB Atlas Vector Search for semantic chunking.
+
+Authentication: Implement secure user logins so teams can share document libraries.
+
+Cloud Deployment: Move the backend to Render and the frontend to Vercel for public access.
