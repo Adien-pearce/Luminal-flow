@@ -6,6 +6,7 @@ import Workspace from './pages/Workspace';
 import Library from './pages/Library';
 import Verification from './pages/Verification';
 import Testing from './pages/Testing';
+import About from './pages/About'; // <-- Must import About
 
 const pageVariants = {
   initial: { opacity: 0, y: 15 },
@@ -15,25 +16,19 @@ const pageVariants = {
 const pageTransition = { type: 'tween', ease: 'anticipate', duration: 0.4 };
 
 export default function App() {
-  const [view, setView] = useState('landing'); // 'landing' | 'app'
+  const [view, setView] = useState('landing');
   const [activeTab, setActiveTab] = useState('workspace');
-  const [theme, setTheme] = useState('light'); // 'light' | 'dark'
+  const [theme, setTheme] = useState('light');
+  const [documents, setDocuments] = useState([]);
+  const [activeDoc, setActiveDoc] = useState(null);
 
-  // Apply theme to the body tag
   useEffect(() => {
-    if (theme === 'dark') {
-      document.body.classList.add('dark-mode');
-    } else {
-      document.body.classList.remove('dark-mode');
-    }
+    if (theme === 'dark') document.body.classList.add('dark-mode');
+    else document.body.classList.remove('dark-mode');
   }, [theme]);
 
   const toggleTheme = () => setTheme(theme === 'light' ? 'dark' : 'light');
-
-  const navigateTo = (tab) => {
-    setActiveTab(tab);
-    setView('app');
-  };
+  const navigateTo = (tab) => { setActiveTab(tab); setView('app'); };
 
   return (
     <AnimatePresence mode="wait">
@@ -49,10 +44,14 @@ export default function App() {
           <div className="main-area">
             <AnimatePresence mode="wait">
               <motion.div key={activeTab} initial="initial" animate="in" exit="out" variants={pageVariants} transition={pageTransition}>
-                {activeTab === 'workspace' && <Workspace />}
-                {activeTab === 'library' && <Library />}
-                {activeTab === 'verification' && <Verification />}
-                {activeTab === 'testing' && <Testing />}
+                {activeTab === 'workspace' && <Workspace activeDoc={activeDoc} setActiveTab={setActiveTab} />}
+                {activeTab === 'library' && <Library documents={documents} setDocuments={setDocuments} activeDoc={activeDoc} setActiveDoc={setActiveDoc} setActiveTab={setActiveTab} />}
+                {activeTab === 'verification' && <Verification documents={documents} activeDoc={activeDoc} />}
+                {activeTab === 'testing' && <Testing activeDoc={activeDoc} />}
+                
+                {/* --- THIS IS THE NEW ABOUT ROUTE --- */}
+                {activeTab === 'about' && <About />}
+                
               </motion.div>
             </AnimatePresence>
           </div>

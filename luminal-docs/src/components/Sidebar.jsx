@@ -1,4 +1,4 @@
-import { Sparkles, MessageSquare, Library, ShieldCheck, FlaskConical, LogOut, Sun, Moon } from 'lucide-react';
+import { Sparkles, MessageSquare, Library, ShieldCheck, FlaskConical, LogOut, Sun, Moon, Info } from 'lucide-react';
 
 export default function Sidebar({ activeTab, setActiveTab, setView, theme, toggleTheme }) {
   return (
@@ -23,6 +23,11 @@ export default function Sidebar({ activeTab, setActiveTab, setView, theme, toggl
       </button>
       <button className={`sidebar-btn ${activeTab === 'testing' ? 'active' : ''}`} onClick={() => setActiveTab('testing')}>
         <FlaskConical size={18} /> 04. Testing
+      </button>
+      
+      {/* --- THIS IS THE NEW ABOUT BUTTON --- */}
+      <button className={`sidebar-btn ${activeTab === 'about' ? 'active' : ''}`} onClick={() => setActiveTab('about')}>
+        <Info size={18} /> 05. About
       </button>
 
       <div style={{ marginTop: 'auto' }}>

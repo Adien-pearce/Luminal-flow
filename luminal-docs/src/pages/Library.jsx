@@ -1,18 +1,39 @@
-import { useState } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { UploadCloud, FileText, Trash2 } from 'lucide-react';
 
-export default function Library() {
-  const [docs, setDocs] = useState([
-    { id: 1, name: 'Architecture_Spec_v2.pdf', pages: 24, size: '1.2 MB', status: 'Processed' },
-    { id: 2, name: 'Database_Schema.pdf', pages: 8, size: '400 KB', status: 'Processed' }
-  ]);
+export default function Library({ documents, setDocuments, activeDoc, setActiveDoc, setActiveTab }) {
+  const [isDragging, setIsDragging] = useState(false);
+  const [isProcessing, setIsProcessing] = useState(false);
+  const fileInputRef = useRef(null);
 
-  const handleUpload = () => {
-    const newDoc = { id: Date.now(), name: `Technical_Doc_${docs.length + 1}.pdf`, pages: 12, size: '850 KB', status: 'Processing...' };
-    setDocs([...docs, newDoc]);
-    setTimeout(() => {
-      setDocs(current => current.map(d => d.id === newDoc.id ? { ...d, status: 'Processed' } : d));
-    }, 2000);
+  useEffect(() => {
+    fetch('http://localhost:5000/api/documents')
+      .then(res => res.json())
+      .then(data => { if (Array.isArray(data)) setDocuments(data); })
+      .catch(err => console.log("Backend offline"));
+  }, [setDocuments]);
+
+  const handleDragOver = (e) => { e.preventDefault(); setIsDragging(true); };
+  const handleDragLeave = (e) => { e.preventDefault(); setIsDragging(false); };
+
+  const uploadFile = async (file) => {
+    setIsProcessing(true);
+    const formData = new FormData();
+    formData.append('file', file);
+
+    try {
+      const response = await fetch('http://localhost:5000/api/upload', { method: 'POST', body: formData });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error);
+
+      setDocuments(prev => [data, ...prev]);
+      setActiveDoc(data);
+      setActiveTab('workspace'); // Automatically jump to workspace after upload
+    } catch (err) {
+      alert(`Upload Failed: Check backend.`);
+    } finally {
+      setIsProcessing(false);
+    }
   };
 
   return (
@@ -20,34 +41,34 @@ export default function Library() {
       <div className="page-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <div>
           <h2>Document Library</h2>
-          <p>Manage your engineering specifications and PDFs.</p>
+          <p>Upload PDFs to store them in the in-memory database.</p>
         </div>
-        <button className="btn-blue" onClick={handleUpload}>
-          <UploadCloud size={18} style={{ marginRight: '8px', verticalAlign: 'middle' }}/> Upload PDF
+        <button className="btn-blue" onClick={() => fileInputRef.current.click()}>
+          <UploadCloud size={18} style={{ marginRight: '8px' }} /> Upload PDF
         </button>
+        <input type="file" ref={fileInputRef} onChange={(e) => uploadFile(e.target.files[0])} style={{ display: 'none' }} accept=".pdf,.txt" />
       </div>
 
       <div className="grid-3">
-        <div className="card" onClick={handleUpload} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', borderStyle: 'dashed', borderColor: 'var(--blue-bright)', cursor: 'pointer', minHeight: '220px', background: 'rgba(0, 85, 255, 0.02)' }}>
+        <div className="card" onDragOver={handleDragOver} onDragLeave={handleDragLeave} onDrop={(e) => { e.preventDefault(); setIsDragging(false); uploadFile(e.dataTransfer.files[0]); }} onClick={() => fileInputRef.current.click()}
+          style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', borderStyle: 'dashed', borderColor: isDragging ? 'var(--blue-bright)' : 'var(--border-color)', background: isDragging ? 'rgba(0, 85, 255, 0.1)' : 'var(--bg-card)', cursor: 'pointer', minHeight: '220px' }}>
           <UploadCloud size={40} className="text-blue" style={{ marginBottom: '16px' }} />
-          <span style={{ fontWeight: 600, color: 'var(--blue-bright)' }}>Drag & Drop Files</span>
+          <span style={{ fontWeight: 600, color: 'var(--blue-bright)' }}>{isProcessing ? 'Extracting Text...' : 'Drag & Drop Files'}</span>
         </div>
         
-        {docs.map(doc => (
-          <div key={doc.id} className="card" style={{ position: 'relative' }}>
-            <button onClick={() => setDocs(docs.filter(d => d.id !== doc.id))} style={{ position: 'absolute', top: 24, right: 24, background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)' }}>
-              <Trash2 size={18}/>
-            </button>
-            <div style={{ background: 'rgba(0, 85, 255, 0.1)', width: '48px', height: '48px', borderRadius: '12px', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: '20px' }}>
-              <FileText size={24} className="text-blue" />
+        {documents.map(doc => {
+          const docId = doc._id || doc.id;
+          const isActive = (activeDoc?._id || activeDoc?.id) === docId;
+          return (
+            <div key={docId} className="card" onClick={() => { setActiveDoc(doc); setActiveTab('workspace'); }}
+              style={{ position: 'relative', cursor: 'pointer', border: isActive ? '2px solid var(--blue-bright)' : '1px solid var(--border-color)' }}>
+              {isActive && <div style={{ position: 'absolute', top: -10, right: 20, background: 'var(--blue-bright)', color: 'white', padding: '2px 10px', borderRadius: '12px', fontSize: '0.7rem', fontWeight: 600 }}>Active</div>}
+              <div style={{ background: 'rgba(0, 85, 255, 0.1)', width: '48px', height: '48px', borderRadius: '12px', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: '20px' }}><FileText size={24} className="text-blue" /></div>
+              <h4 style={{ marginBottom: '8px', fontSize: '1.1rem' }}>{doc.name}</h4>
+              <span className="text-muted" style={{ fontSize: '0.9rem' }}>{doc.pages} Pages · {doc.size}</span>
             </div>
-            <h4 style={{ marginBottom: '8px', paddingRight: '32px', fontSize: '1.1rem' }}>{doc.name}</h4>
-            <span className="text-muted" style={{ fontSize: '0.9rem' }}>{doc.pages} Pages · {doc.size}</span>
-            <div style={{ marginTop: '24px' }}>
-              <span style={{ fontSize: '0.75rem', background: doc.status === 'Processed' ? 'rgba(34, 197, 94, 0.1)' : 'rgba(245, 158, 11, 0.1)', color: doc.status === 'Processed' ? '#22c55e' : '#f59e0b', padding: '6px 14px', borderRadius: '999px', fontWeight: 700 }}>{doc.status}</span>
-            </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
     </div>
   );
